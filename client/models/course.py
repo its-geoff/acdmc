@@ -8,7 +8,10 @@ from typing import TextIO
 
 # Local imports
 import utils
+from logging_config import get_logger
 from models.assignment import Assignment
+
+logger = get_logger()
 
 
 class Course:

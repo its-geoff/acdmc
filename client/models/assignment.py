@@ -7,6 +7,9 @@ from typing import TextIO
 
 # Local imports
 import utils
+from logging_config import get_logger
+
+logger = get_logger()
 
 
 class Assignment:
