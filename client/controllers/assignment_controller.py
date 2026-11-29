@@ -4,8 +4,11 @@ from __future__ import annotations
 from datetime import datetime
 
 # Local imports
+from logging_config import get_logger
 from models.assignment import Assignment
 from models.course import Course
+
+logger = get_logger()
 
 
 class AssignmentController:

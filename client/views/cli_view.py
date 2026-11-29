@@ -7,13 +7,15 @@ from datetime import datetime
 from enum import Enum
 from typing import TextIO
 
-import utils
-
 # Local imports
+import utils
 from controllers.term_controller import TermController
+from logging_config import get_logger
 from models.assignment import Assignment
 from models.course import Course
 from models.term import Term
+
+logger = get_logger()
 
 
 @dataclass

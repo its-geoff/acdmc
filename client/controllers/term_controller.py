@@ -7,8 +7,11 @@ from typing import Mapping
 
 # Local imports
 from controllers.course_controller import CourseController
+from logging_config import get_logger
 from models.term import Term
 from utils import validate_date_order
+
+logger = get_logger()
 
 
 class TermController:

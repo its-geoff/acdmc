@@ -5,9 +5,12 @@ from datetime import datetime
 
 # Local imports
 from controllers.assignment_controller import AssignmentController
+from logging_config import get_logger
 from models.course import Course
 from models.term import Term
 from utils import validate_date_order
+
+logger = get_logger()
 
 
 class CourseController:
