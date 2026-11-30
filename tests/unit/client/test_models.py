@@ -1601,7 +1601,7 @@ class TestTerm:
     @pytest.mark.term_edge
     def test_initialization_invalid_date_order(self):
         """Test initialization with end date before start date raises ValueError."""
-        with pytest.raises(ValueError, match="Term end date must be after start date"):
+        with pytest.raises(ValueError, match="Term end date must not be before start date"):
             Term(
                 "Spring 2026",
                 datetime(2026, 5, 28),  # End date before start date
@@ -1613,7 +1613,7 @@ class TestTerm:
     def test_initialization_invalid_date_order_logs_warning_and_error(self, caplog):
         """Test invalid date order logs warning for caught error and error for raise."""
         caplog.set_level(logging.WARNING)
-        with pytest.raises(ValueError, match="Term end date must be after start date"):
+        with pytest.raises(ValueError, match="Term end date must not be before start date"):
             Term(
                 "Spring 2026",
                 datetime(2026, 5, 28),

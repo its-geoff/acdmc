@@ -31,7 +31,7 @@ class Term:
             utils.validate_date_order(start_date, end_date)
         except (TypeError, ValueError) as e:
             logger.warning("Invalid Term date order: %s", e)
-            utils.raise_validation_error("Term end date must be after start date.")
+            utils.raise_validation_error("Term end date must not be before start date.")
 
         # Maps id -> Course
         self.course_list: dict[str, Course] = {}
