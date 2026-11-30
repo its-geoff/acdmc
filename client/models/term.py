@@ -24,10 +24,14 @@ class Term:
             active: bool) -> None:
         # UUID v4 generated during creation
         self.id: str = utils.generate_uuid()
-        self._title: str = utils.validate_req_string(title, "Title")
+        self._title: str = utils.validate_req_string(title, "Title", log_error=True)
         self._start_date: datetime = start_date
         self._end_date: datetime = end_date
-        utils.validate_date_order(start_date, end_date)
+        try:
+            utils.validate_date_order(start_date, end_date)
+        except (TypeError, ValueError) as e:
+            logger.warning("Invalid Term date order: %s", e)
+            utils.raise_validation_error("Term end date must not be before start date.")
 
         # Maps id -> Course
         self.course_list: dict[str, Course] = {}
@@ -53,7 +57,7 @@ class Term:
     
     @title.setter
     def title(self, value: str) -> None:
-        self._title = utils.validate_req_string(value, "Title")
+        self._title = utils.validate_req_string(value, "Title", log_error=True)
     
     @property
     def start_date(self) -> datetime:
@@ -138,7 +142,8 @@ class Term:
 
         # Throw error if course is already in the Term
         if not insert:
-            raise ValueError(f"Course with ID {key} already exists in Term {self.title}.")
+            utils.raise_validation_error(
+                f"Course with ID {key} already exists in Term '{self.title}'.")
 
         self.course_list[key] = course
 
@@ -151,6 +156,8 @@ class Term:
         try:
             del self.course_list[course_id]
         except KeyError as e:
+            logger.warning("Course not found during removal: %s", course_id)
+            logger.error("Course not found: %s", course_id)
             raise KeyError("Course not found.") from e
 
     def find_course(self, course_id: str) -> Course:
@@ -165,6 +172,7 @@ class Term:
         if course_id in self.course_list:
             return self.course_list[course_id]
         else:
+            logger.error("Course not found: %s", course_id)
             raise KeyError("Course not found.")
 
     @classmethod

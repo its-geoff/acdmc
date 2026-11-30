@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sys
 from datetime import datetime
-from typing import NoReturn, TextIO
+from typing import TextIO
 
 # Local imports
 import utils
@@ -24,14 +24,14 @@ class Assignment:
             completed: bool,
             grade: float) -> None:
         self.id: str = utils.generate_uuid()
-        self._title: str = self._validate_required_string(title, "Title")
+        self._title: str = utils.validate_req_string(title, "Title", log_error=True)
         # Only set description if it's not empty or whitespace
         self._description: str = description if description and not description.isspace() else ""
-        self._category: str = self._validate_required_string(category, "Category")
+        self._category: str = utils.validate_req_string(category, "Category", log_error=True)
         self._due_date: datetime = due_date
         self.completed: bool = completed
         # Grade is validated for all Assignments but only stored for completed ones
-        validated_grade = self._validate_grade_percentage(grade)
+        validated_grade = utils.validate_grade_percentage(grade)
         if completed:
             self._grade: float = round(validated_grade, 2)
         else:
@@ -52,52 +52,6 @@ class Assignment:
             return False
         return self.id == other.id
 
-    @staticmethod
-    def _raise_validation_error(message: str) -> NoReturn:
-        """Log an uncaught validation error and raise it as a ValueError.
-
-        Args:
-            message: The validation error message.
-        """
-        logger.error("%s", message)
-        raise ValueError(message)
-
-    @classmethod
-    def _validate_required_string(cls, value: str, field_name: str) -> str:
-        """Validate a required Assignment string field.
-
-        Args:
-            value: The string to validate.
-            field_name: The user-facing name of the field.
-
-        Returns:
-            The validated string.
-        """
-        if not isinstance(value, str) or not value or value.isspace():
-            cls._raise_validation_error(
-                f"{field_name} must be a non-empty string and cannot contain only whitespace.")
-        return value
-
-    @classmethod
-    def _validate_grade_percentage(cls, value: float) -> float:
-        """Validate a percentage-based grade.
-
-        Args:
-            value: The grade percentage to validate.
-
-        Returns:
-            The validated grade percentage.
-        """
-        try:
-            in_range = 0.0 <= value <= 150.0
-        except TypeError:
-            logger.warning("Grade percentage must be numeric; got %s", type(value).__name__)
-            cls._raise_validation_error("Grade percentage must be a number between 0 and 150.")
-        if not in_range:
-            cls._raise_validation_error(
-                f"Grade percentage must be between 0 and 150; got {value}.")
-        return value
-
     @property
     def title(self) -> str:
         """Get the title of an Assignment."""
@@ -105,7 +59,7 @@ class Assignment:
     
     @title.setter
     def title(self, value: str) -> None:
-        self._title = self._validate_required_string(value, "Title")
+        self._title = utils.validate_req_string(value, "Title", log_error=True)
 
     @property
     def description(self) -> str:
@@ -123,7 +77,7 @@ class Assignment:
 
     @category.setter
     def category(self, value: str) -> None:
-        self._category = self._validate_required_string(value, "Category")
+        self._category = utils.validate_req_string(value, "Category", log_error=True)
 
     @property
     def due_date(self) -> datetime:
@@ -159,12 +113,12 @@ class Assignment:
             length = len(value)
         except TypeError:
             logger.warning("Assignment grade must be a tuple; got %s", type(value).__name__)
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 "Grade must be a tuple of length 1 (percentage) "
                 "or tuple of length 2 (points_earned, total_points).")
 
         if length == 0 or length > 2:
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 "Grade must be a tuple of length 1 (percentage) "
                 f"or tuple of length 2 (points_earned, total_points); got {length} values.")
 
@@ -173,20 +127,20 @@ class Assignment:
             points_earned, total_points = value
             try:
                 if points_earned < 0.0:
-                    self._raise_validation_error(
+                    utils.raise_validation_error(
                         f"Points earned cannot be negative; got {points_earned}.")
                 if total_points <= 0.0:
-                    self._raise_validation_error(
+                    utils.raise_validation_error(
                         f"Total points must be greater than 0; got {total_points}.")
                 percentage = (points_earned / total_points) * 100.0
             except TypeError:
                 logger.warning("Grade points must be numeric; got %r", value)
-                self._raise_validation_error(
+                utils.raise_validation_error(
                     "Points earned and total points must be numeric.")
-            self._grade = round(self._validate_grade_percentage(percentage), 2)
+            self._grade = round(utils.validate_grade_percentage(percentage), 2)
         else:
             # Percentage-based: (percentage,)
-            self._grade = round(self._validate_grade_percentage(value[0]), 2)
+            self._grade = round(utils.validate_grade_percentage(value[0]), 2)
 
     def print_assignment_info(self, output_stream: TextIO = sys.stdout) -> None:
         """Print the Assignment information to the specified output stream.

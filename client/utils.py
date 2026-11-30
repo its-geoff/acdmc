@@ -1,8 +1,13 @@
 # Standard library imports
 import uuid
 from datetime import datetime
+from typing import NoReturn
 
 from dateutil.relativedelta import relativedelta
+
+from logging_config import get_logger
+
+logger = get_logger()
 
 
 def default_start_date() -> datetime:
@@ -34,13 +39,24 @@ def generate_uuid() -> str:
     return str(uuid.uuid4())
 
 
-def validate_req_string(value: str, label: str) -> str:
+def raise_validation_error(message: str) -> NoReturn:
+    """Log an uncaught validation error and raise it as a ValueError.
+
+    Args:
+        message: The validation error message.
+    """
+    logger.error("%s", message)
+    raise ValueError(message)
+
+
+def validate_req_string(value: str, label: str, *, log_error: bool = False) -> str:
     """Checks if a required string is valid. A string is considered valid if it is
     not empty and not entirely whitespace. Returns the validated string.
 
     Args:
         value: The string to validate.
         label: The label of the string.
+        log_error: Whether to log the validation failure as an uncaught error.
 
     Returns:
         str: The valid string.
@@ -48,28 +64,56 @@ def validate_req_string(value: str, label: str) -> str:
     Raises:
         ValueError: If the string is empty or is only whitespace.
     """
-    if not value or value.isspace():
-        raise ValueError(f"{label} must be non-empty and must not only contain whitespace.")
+    if not isinstance(value, str) or not value or value.isspace():
+        message = f"{label} must be a non-empty string and cannot contain only whitespace."
+        if log_error:
+            raise_validation_error(message)
+        raise ValueError(message)
 
     return value
 
 
+def validate_grade_percentage(grade_percentage: float) -> float:
+    """Checks if a grade percentage is valid. A grade percentage is valid if it is
+    numeric and between 0 and 150. Returns the validated grade percentage.
+
+    Args:
+        grade_percentage: The grade percentage to validate.
+
+    Returns:
+        float: The validated grade percentage.
+
+    Raises:
+        ValueError: If the grade percentage is not numeric or not between 0 and 150.
+    """
+    try:
+        in_range = 0.0 <= grade_percentage <= 150.0
+    except TypeError:
+        logger.warning(
+            "Grade percentage must be numeric; got %s", type(grade_percentage).__name__)
+        raise_validation_error("Grade percentage must be a number between 0 and 150.")
+
+    if not in_range:
+        raise_validation_error(
+            f"Grade percentage must be between 0 and 150; got {grade_percentage}.")
+
+    return grade_percentage
+
+
 def validate_grade(grade: float) -> float:
-    """Checks if a grade is valid. A grade is valid if it is between 0 and 150. Returns the 
+    """Checks if a grade is valid. A grade is valid if it is between 0 and 150. Returns the
     validated grade.
-    
+
     Args:
         grade: The grade to validate.
-        
+
     Returns:
         float: The validated grade.
-        
+
     Raises:
         ValueError: If the grade is not between 0 and 150.
     """
-    if not 0.0 <= grade <= 150.0:
-        raise ValueError("Grade must be between 0 and 150.")
-    return grade
+    return validate_grade_percentage(grade)
 
 
 def validate_date_order(start_date: datetime, end_date: datetime) -> None:

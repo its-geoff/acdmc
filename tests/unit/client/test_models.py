@@ -1601,13 +1601,27 @@ class TestTerm:
     @pytest.mark.term_edge
     def test_initialization_invalid_date_order(self):
         """Test initialization with end date before start date raises ValueError."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Term end date must not be before start date"):
             Term(
                 "Spring 2026",
                 datetime(2026, 5, 28),  # End date before start date
                 datetime(2026, 1, 18),
                 False
             )
+
+    @pytest.mark.term_edge
+    def test_initialization_invalid_date_order_logs_warning_and_error(self, caplog):
+        """Test invalid date order logs warning for caught error and error for raise."""
+        caplog.set_level(logging.WARNING)
+        with pytest.raises(ValueError, match="Term end date must not be before start date"):
+            Term(
+                "Spring 2026",
+                datetime(2026, 5, 28),
+                datetime(2026, 1, 18),
+                False
+            )
+        assert any(record.levelname == "WARNING" for record in caplog.records)
+        assert any(record.levelname == "ERROR" for record in caplog.records)
 
     @pytest.mark.term_smoke
     def test_id_getter(self, term1):
@@ -1724,6 +1738,12 @@ class TestTerm:
         with pytest.raises(ValueError):
             term1.title = " "
         assert term1.title == "Fall 2025"
+
+    @pytest.mark.term_edge
+    def test_title_setter_invalid_message(self, term1):
+        """Test title setter raises a distinct validation message."""
+        with pytest.raises(ValueError, match="Title must be a non-empty string"):
+            term1.title = "   "
 
     @pytest.mark.term_smoke
     def test_add_course(self, term1):
