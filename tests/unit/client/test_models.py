@@ -1090,6 +1090,54 @@ class TestCourse:
         assert course1.num_credits == 0
 
     @pytest.mark.course_edge
+    def test_title_setter_invalid_message(self, course1):
+        """Test title setter raises a distinct validation message."""
+        with pytest.raises(ValueError, match="Title must be a non-empty string"):
+            course1.title = "   "
+
+    @pytest.mark.course_edge
+    def test_grade_weights_setter_invalid_message(self, course1):
+        """Test invalid grade weights total raises a distinct message."""
+        grade_weights = {
+            "Homework": 0.4,
+            "Midterm": 0.4,
+            "Final Exam": 0.4
+        }
+        with pytest.raises(ValueError, match="Grade weights must add up to 100%"):
+            course1.grade_weights = grade_weights
+
+    @pytest.mark.course_edge
+    def test_num_credits_setter_invalid_message(self, course1):
+        """Test negative num credits raises a message with the invalid value."""
+        with pytest.raises(ValueError, match="got -3"):
+            course1.num_credits = -3
+
+    @pytest.mark.course_edge
+    def test_grade_percentage_setter_invalid_message(self, course1):
+        """Test out-of-range grade percentage raises a message with the value."""
+        with pytest.raises(ValueError, match="got -20.24"):
+            course1.grade_percentage = -20.24
+
+    @pytest.mark.course_edge
+    def test_grade_scale_setter_invalid_messages(self, course1):
+        """Test grade scale validation raises distinct messages."""
+        with pytest.raises(ValueError, match="Grade scale is empty"):
+            course1.grade_scale = {}
+        with pytest.raises(ValueError, match="does not include 0"):
+            course1.grade_scale = {50.0: "F"}
+        with pytest.raises(ValueError, match="threshold of 100 or greater"):
+            course1.grade_scale = {0.0: "F", 100.0: "A+"}
+
+    @pytest.mark.course_edge
+    def test_num_credits_non_numeric_logs_warning_and_error(self, course1, caplog):
+        """Test non-numeric credits logs warning for caught error and error for raise."""
+        caplog.set_level(logging.WARNING)
+        with pytest.raises(ValueError, match="Number of credits must be an integer"):
+            course1.num_credits = "three"
+        assert any(record.levelname == "WARNING" for record in caplog.records)
+        assert any(record.levelname == "ERROR" for record in caplog.records)
+
+    @pytest.mark.course_edge
     def test_grade_pct_setter_automatic_no_complete_assignments(self, course1):
         """Test grade percentage automatic calculation with no complete assignments."""
         assignment1 = Assignment("Homework 1", "", "Homework", datetime(2026, 1, 20), False, 90.2)
