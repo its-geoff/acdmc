@@ -1,5 +1,6 @@
 """Tests for the models (Assignment, Course, Term)."""
 # Standard library imports
+import logging
 import math
 import re
 from datetime import datetime
@@ -556,6 +557,68 @@ class TestAssignment:
         with pytest.raises(ValueError, match="Grade must be a tuple of length 1"):
             assignment1.grade = (90.0, 100.0, 110.0)
         assert math.isclose(assignment1.grade, 95.18, abs_tol=1e-9)
+
+    @pytest.mark.assignment_edge
+    def test_required_string_messages_are_distinct(self) -> None:
+        """Test that title and category validation errors are distinct."""
+        with pytest.raises(ValueError, match="Title must be a non-empty string"):
+            Assignment("", "", "Homework", datetime(2025, 11, 20), False, 0.0)
+
+        with pytest.raises(ValueError, match="Category must be a non-empty string"):
+            Assignment("Homework 3", "", "", datetime(2025, 11, 20), False, 0.0)
+
+    @pytest.mark.assignment_edge
+    def test_grade_validation_messages_are_distinct(self, assignment1: Assignment) -> None:
+        """Test that grade validation errors identify the specific failure."""
+        with pytest.raises(ValueError, match="Grade percentage must be between 0 and 150"):
+            assignment1.grade = (-1.0,)
+        with pytest.raises(ValueError, match="Points earned cannot be negative; got -5.0"):
+            assignment1.grade = (-5.0, 20.0)
+        with pytest.raises(ValueError, match="Total points must be greater than 0; got 0.0"):
+            assignment1.grade = (10.0, 0.0)
+        with pytest.raises(ValueError, match="got 3 values"):
+            assignment1.grade = (90.0, 100.0, 110.0)
+
+    @pytest.mark.assignment_edge
+    def test_validation_error_logs_error(self, caplog) -> None:
+        """Test that uncaught validation errors are logged as errors."""
+        with caplog.at_level(logging.DEBUG, logger="acdmc"):
+            with pytest.raises(ValueError, match="Title must be"):
+                Assignment("", "", "Homework", datetime(2025, 11, 20), False, 0.0)
+
+        assert any(
+            record.levelno == logging.ERROR and "Title" in record.getMessage()
+            for record in caplog.records
+        )
+
+    @pytest.mark.assignment_edge
+    def test_caught_grade_type_error_logs_warning_and_error(
+            self, assignment1: Assignment, caplog) -> None:
+        """Test that caught type errors log warnings before the raised error."""
+        with caplog.at_level(logging.DEBUG, logger="acdmc"):
+            with pytest.raises(ValueError, match="Grade must be a tuple"):
+                assignment1.grade = 95.0
+
+        levels = {record.levelno for record in caplog.records}
+        assert logging.WARNING in levels
+        assert logging.ERROR in levels
+
+    @pytest.mark.assignment_edge
+    def test_incomplete_assignment_ignored_grade_logs_debug(self, caplog) -> None:
+        """Test that ignoring a grade for an incomplete Assignment logs debug info."""
+        with caplog.at_level(logging.DEBUG, logger="acdmc"):
+            Assignment("Homework 1", "", "Homework", datetime(2025, 10, 31), False, 90.0)
+
+        assert any(
+            record.levelno == logging.DEBUG and "Ignoring grade" in record.getMessage()
+            for record in caplog.records
+        )
+
+    @pytest.mark.assignment_edge
+    def test_incomplete_assignment_invalid_grade_raises(self) -> None:
+        """Test that invalid grades are rejected even for incomplete Assignments."""
+        with pytest.raises(ValueError, match="Grade percentage must be between 0 and 150"):
+            Assignment("Homework 1", "", "Homework", datetime(2025, 10, 31), False, 200.0)
 
 
 class TestCourse:
