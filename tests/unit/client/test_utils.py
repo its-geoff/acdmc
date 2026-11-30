@@ -102,28 +102,28 @@ def test_validate_date_order_same_day():
 @pytest.mark.utils_edge
 def test_validate_req_string_empty():
     """Test that validate_req_string raises error for empty string."""
-    with pytest.raises(ValueError, match="must be non-empty"):
+    with pytest.raises(ValueError, match="must be a non-empty string"):
         utils.validate_req_string("", "Test field")
 
 
 @pytest.mark.utils_edge
 def test_validate_req_string_whitespace():
     """Test that validate_req_string raises error for whitespace-only string."""
-    with pytest.raises(ValueError, match="must not only contain whitespace"):
+    with pytest.raises(ValueError, match="cannot contain only whitespace"):
         utils.validate_req_string("   ", "Test field")
 
 
 @pytest.mark.utils_edge
 def test_validate_grade_negative():
     """Test that validate_grade raises error for negative grade."""
-    with pytest.raises(ValueError, match="Grade must be between 0 and 150"):
+    with pytest.raises(ValueError, match="Grade percentage must be between 0 and 150"):
         utils.validate_grade(-5.0)
 
 
 @pytest.mark.utils_edge
 def test_validate_grade_too_high():
     """Test that validate_grade raises error for grade above 150."""
-    with pytest.raises(ValueError, match="Grade must be between 0 and 150"):
+    with pytest.raises(ValueError, match="Grade percentage must be between 0 and 150"):
         utils.validate_grade(200.0)
 
 

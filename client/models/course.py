@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import sys
 from datetime import datetime
-from typing import NoReturn, TextIO
+from typing import TextIO
 
 # Local imports
 import utils
@@ -70,7 +70,7 @@ class Course:
             active: bool) -> None:
         # UUID v4 generated during creation
         self.id: str = utils.generate_uuid()
-        self._title: str = self._validate_required_string(title, "Title")
+        self._title: str = utils.validate_req_string(title, "Title", log_error=True)
         # Only set description if it's not empty or whitespace
         self._description: str = description if description and not description.isspace() else ""
         self._start_date: datetime = start_date
@@ -79,7 +79,7 @@ class Course:
             utils.validate_date_order(start_date, end_date)
         except (TypeError, ValueError) as e:
             logger.warning("Invalid Course date order: %s", e)
-            self._raise_validation_error("Course end date must be after start date.")
+            utils.raise_validation_error("Course end date must be after start date.")
 
         # Maps id -> Assignment
         self.assignment_list: dict[str, Assignment] = {}
@@ -104,32 +104,6 @@ class Course:
             return False
         return self.id == other.id
 
-    @staticmethod
-    def _raise_validation_error(message: str) -> NoReturn:
-        """Log an uncaught validation error and raise it as a ValueError.
-
-        Args:
-            message: The validation error message.
-        """
-        logger.error("%s", message)
-        raise ValueError(message)
-
-    @classmethod
-    def _validate_required_string(cls, value: str, field_name: str) -> str:
-        """Validate a required Course string field.
-
-        Args:
-            value: The string to validate.
-            field_name: The user-facing name of the field.
-
-        Returns:
-            The validated string.
-        """
-        if not isinstance(value, str) or not value or value.isspace():
-            cls._raise_validation_error(
-                f"{field_name} must be a non-empty string and cannot contain only whitespace.")
-        return value
-
     @property
     def title(self) -> str:
         """Get the title of a Course."""
@@ -137,7 +111,7 @@ class Course:
     
     @title.setter
     def title(self, value: str) -> None:
-        self._title = self._validate_required_string(value, "Title")
+        self._title = utils.validate_req_string(value, "Title", log_error=True)
 
     @property
     def description(self) -> str:
@@ -200,7 +174,7 @@ class Course:
         if value is None:
             self._grade_percentage = self._calculate_grade_percentage()
         else:
-            self._grade_percentage = self._validate_grade_percentage(value)
+            self._grade_percentage = utils.validate_grade_percentage(value)
 
     @property
     def letter_grade(self) -> str:
@@ -243,7 +217,7 @@ class Course:
         except (AttributeError, TypeError) as e:
             logger.warning(
                 "Grade weights must be a mapping of category names to numeric weights: %s", e)
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 "Grade weights must be a mapping of category names to numeric weights.")
 
         total = 0.0
@@ -252,10 +226,10 @@ class Course:
                 total += weight
         except TypeError as e:
             logger.warning("Grade weights must be numeric: %s", e)
-            self._raise_validation_error("Grade weights must be numeric weights.")
+            utils.raise_validation_error("Grade weights must be numeric weights.")
 
         if not math.isclose(total, 1.0, abs_tol=1e-9):
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 f"Grade weights must add up to 100%; current total is {total * 100:.2f}%.")
 
         return grade_weights
@@ -276,40 +250,15 @@ class Course:
             is_negative = num_credits < 0
         except TypeError as e:
             logger.warning("Number of credits must be numeric: %s", e)
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 "Number of credits must be an integer greater than or equal to 0.")
 
         if is_negative:
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 f"Number of credits must be greater than or equal to 0; got {num_credits}.")
 
         return num_credits
 
-    def _validate_grade_percentage(self, grade_percentage: float) -> float:
-        """Checks that the new grade percentage is valid. Returns the validated grade percentage.
-
-        Args:
-            grade_percentage: The new grade percentage.
-
-        Returns:
-            float: The validated grade_percentage.
-
-        Raises:
-            ValueError: If the grade percentage is less than 0 or greater than 150.
-        """
-        try:
-            in_range = 0.0 <= grade_percentage <= 150.0
-        except TypeError as e:
-            logger.warning("Grade percentage must be numeric: %s", e)
-            self._raise_validation_error(
-                "Grade percentage must be a number between 0 and 150.")
-
-        if not in_range:
-            self._raise_validation_error(
-                f"Grade percentage must be between 0 and 150; got {grade_percentage}.")
-
-        return grade_percentage
-        
     def _validate_grade_scale(self, grade_scale: dict[float, str]) -> dict[float, str]:
         """Checks that the new grade scale is valid. Returns the validated grade scale.
 
@@ -324,22 +273,22 @@ class Course:
         """
         try:
             if not grade_scale:
-                self._raise_validation_error(
+                utils.raise_validation_error(
                     "Grade scale is empty; at least one threshold is required.")
 
             if 0.0 not in grade_scale:
-                self._raise_validation_error(
+                utils.raise_validation_error(
                     "Grade scale does not include 0; the lowest threshold must be 0.")
 
             invalid_threshold = any(k >= 100.0 for k in grade_scale.keys())
         except (AttributeError, TypeError) as e:
             logger.warning(
                 "Grade scale must be a mapping of numeric thresholds to letter grades: %s", e)
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 "Grade scale must be a mapping of numeric thresholds to letter grades.")
 
         if invalid_threshold:
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 "Grade scale includes a threshold of 100 or greater; thresholds must be below 100.")
 
         return grade_scale
@@ -497,7 +446,7 @@ class Course:
         insert = key not in self.assignment_list
 
         if not insert:
-            self._raise_validation_error(
+            utils.raise_validation_error(
                 f"Assignment with ID {key} already exists in Course '{self.title}'.")
 
         self.assignment_list[key] = assignment
