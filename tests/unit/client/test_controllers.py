@@ -1,5 +1,6 @@
 """Tests for the TermController and CourseController classes."""
 # Standard library imports
+import logging
 import math
 import re
 from datetime import datetime
@@ -223,22 +224,30 @@ class TestAssignmentController:
         controller.add_assignment("Homework 2", "Functions and variables", "Homework", 
             datetime(2026, 1, 22), False, 0.0)
 
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="not found"):
             controller.get_assignment_id("Homework 4")
+
+    @pytest.mark.assignment_controller_edge
+    def test_lookup_not_found_logs_error(self, controller, caplog):
+        """Test that a missing assignment lookup logs an error."""
+        caplog.set_level(logging.WARNING)
+        with pytest.raises(KeyError, match="not found"):
+            controller.get_assignment_id("Homework 4")
+        assert any(record.levelname == "ERROR" for record in caplog.records)
 
     @pytest.mark.assignment_controller_edge
     def test_add_assignment_already_exists(self, controller):
         """Test that add_assignment raises ValueError when assignment already exists."""
         controller.add_assignment("Homework 1", "", "Homework", datetime(2026, 1, 12), True, 90.0)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="already exists"):
             controller.add_assignment("Homework 1", "", "Homework", datetime(2026, 1, 12), 
                 True, 90.0)
 
     @pytest.mark.assignment_controller_edge
     def test_add_assignment_invalid_category(self, controller):
         """Test that add_assignment raises KeyError when category is not in grade weights."""
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="is not in the course grade weights"):
             controller.add_assignment("Homework 1", "", "Homwork", datetime(2026, 1, 12), 
                 True, 90.0)
 
@@ -283,7 +292,7 @@ class TestAssignmentController:
         controller.add_assignment("Homework 1", "", "Homework", datetime(2026, 1, 12), True, 90.0)
         id = controller.get_assignment_id("Homework 1")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="non-empty string"):
             controller.edit_category(id, "")
 
     @pytest.mark.assignment_controller_edge
@@ -292,7 +301,7 @@ class TestAssignmentController:
         controller.add_assignment("Homework 1", "", "Homework", datetime(2026, 1, 12), True, 90.0)
         id = controller.get_assignment_id("Homework 1")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="non-empty string"):
             controller.edit_category(id, "   ")
 
     @pytest.mark.assignment_controller_edge
@@ -309,7 +318,7 @@ class TestAssignmentController:
         controller.add_assignment("Homework 1", "", "Homework", datetime(2026, 1, 12), True, 90.0)
         id = controller.get_assignment_id("Homework 1")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is not in the course grade weights"):
             controller.edit_category(id, "Quiz")
 
     @pytest.mark.assignment_controller_edge
@@ -429,8 +438,16 @@ class TestAssignmentController:
         """Test that add_grade raises ValueError when neither grade nor points are provided."""
         controller.add_assignment("Homework 1", "", "Homework", datetime(2026, 1, 12), False, 0.0)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Either grade or"):
             controller.add_grade("Homework 1")
+
+    @pytest.mark.assignment_controller_edge
+    def test_add_grade_partial_points(self, controller):
+        """Test that add_grade requires both points values together."""
+        controller.add_assignment("Homework 1", "", "Homework", datetime(2026, 1, 12), False, 0.0)
+
+        with pytest.raises(ValueError, match="Both points_earned and total_points"):
+            controller.add_grade("Homework 1", points_earned=5)
 
     @pytest.mark.assignment_controller_edge
     def test_remove_grade_assignment_not_found(self, controller):
