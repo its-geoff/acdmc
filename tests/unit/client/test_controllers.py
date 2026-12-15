@@ -859,8 +859,16 @@ class TestCourseController:
             True
         )
 
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="not found"):
             controller.get_course_id("Physics I")
+
+    @pytest.mark.course_controller_edge
+    def test_lookup_not_found_logs_error(self, controller, caplog):
+        """Test that a missing course lookup logs an error."""
+        caplog.set_level(logging.WARNING)
+        with pytest.raises(KeyError, match="not found"):
+            controller.get_course_id("Physics I")
+        assert any(record.levelname == "ERROR" for record in caplog.records)
 
     @pytest.mark.course_controller_edge
     def test_add_course_already_exists(self, controller):
@@ -874,7 +882,7 @@ class TestCourseController:
             True
         )
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="already exists"):
             controller.add_course(
                 "Calculus I",
                 "Introduction to calculus",
@@ -896,7 +904,7 @@ class TestCourseController:
             True
         )
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="already exists"):
             controller.add_course(
                 "calculus i",
                 "Introduction to calculus",
@@ -928,7 +936,7 @@ class TestCourseController:
         
         id = controller.get_course_id("Calculus I")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="already exists"):
             controller.edit_title(id, "Physics I")
 
     @pytest.mark.course_controller_edge
@@ -955,7 +963,7 @@ class TestCourseController:
         
         id = controller.get_course_id("Calculus I")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="already exists"):
             controller.edit_title(id, "PHYSICS I")
 
     @pytest.mark.course_controller_edge
@@ -1045,7 +1053,7 @@ class TestCourseController:
             True
         )
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="greater than or equal to 0"):
             controller.edit_num_credits(controller.course_order[0], -1)
 
     @pytest.mark.course_controller_edge
@@ -1091,7 +1099,7 @@ class TestCourseController:
         
         id = controller.get_course_id("Calculus I")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Course start date cannot be after the end date"):
             controller.edit_start_date(id, datetime(2025, 12, 20))
 
     @pytest.mark.course_controller_edge
@@ -1108,7 +1116,7 @@ class TestCourseController:
         
         id = controller.get_course_id("Calculus I")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Course end date cannot be before the start date"):
             controller.edit_end_date(id, datetime(2025, 8, 15))
 
     @pytest.mark.course_controller_edge
