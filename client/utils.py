@@ -30,9 +30,10 @@ def default_end_date(start_date: datetime) -> datetime:
     """
     return start_date + relativedelta(months=4)
 
+
 def generate_uuid() -> str:
     """Generates a unique ID across all objects and classes.
-    
+
     Returns:
         str: A UUID v4 string.
     """
@@ -47,6 +48,16 @@ def raise_validation_error(message: str) -> NoReturn:
     """
     logger.error("%s", message)
     raise ValueError(message)
+
+
+def raise_key_error(message: str) -> NoReturn:
+    """Log an uncaught lookup error and raise it as a KeyError.
+
+    Args:
+        message: The lookup error message.
+    """
+    logger.error("%s", message)
+    raise KeyError(message)
 
 
 def validate_req_string(value: str, label: str, *, log_error: bool = False) -> str:
@@ -89,13 +100,13 @@ def validate_grade_percentage(grade_percentage: float) -> float:
     try:
         in_range = 0.0 <= grade_percentage <= 150.0
     except TypeError:
-        logger.warning(
-            "Grade percentage must be numeric; got %s", type(grade_percentage).__name__)
+        logger.warning("Grade percentage must be numeric; got %s", type(grade_percentage).__name__)
         raise_validation_error("Grade percentage must be a number between 0 and 150.")
 
     if not in_range:
         raise_validation_error(
-            f"Grade percentage must be between 0 and 150; got {grade_percentage}.")
+            f"Grade percentage must be between 0 and 150; got {grade_percentage}."
+        )
 
     return grade_percentage
 
@@ -117,13 +128,13 @@ def validate_grade(grade: float) -> float:
 
 
 def validate_date_order(start_date: datetime, end_date: datetime) -> None:
-    """Checks if the start date is before the end date. Raises an error if the date order 
+    """Checks if the start date is before the end date. Raises an error if the date order
     is invalid.
 
     Args:
         start_date: The start date of an object.
         end_date: The end date of an object.
-    
+
     Raises:
         ValueError: If the end date is before the start date.
     """
@@ -131,6 +142,31 @@ def validate_date_order(start_date: datetime, end_date: datetime) -> None:
 
     if dates != sorted(dates):
         raise ValueError("End date cannot be before start date.")
+
+
+def validate_date_order_message(
+    start_date: datetime, end_date: datetime, *, entity: str, message: str
+) -> None:
+    """Validate date order and raise an entity-specific error on failure.
+
+    Args:
+        start_date: The start date to validate.
+        end_date: The end date to validate.
+        entity: The entity name used in the warning log.
+        message: The validation error message to raise.
+
+    Raises:
+        TypeError: If the dates are not datetime objects.
+        ValueError: If the date order is invalid.
+    """
+    try:
+        validate_date_order(start_date, end_date)
+    except TypeError as e:
+        logger.error("Invalid %s date types: %s", entity, e)
+        raise
+    except ValueError as e:
+        logger.warning("Invalid %s date order: %s", entity, e)
+        raise_validation_error(message)
 
 
 def bool_to_string(value: bool) -> str:

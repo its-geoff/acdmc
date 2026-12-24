@@ -6,12 +6,9 @@ from types import MappingProxyType
 from typing import Mapping
 
 # Local imports
+import utils
 from controllers.course_controller import CourseController
-from logging_config import get_logger
 from models.term import Term
-from utils import validate_date_order
-
-logger = get_logger()
 
 
 class TermController:
@@ -45,7 +42,7 @@ class TermController:
             ValueError: If no Term is selected.
         """
         if self._active_term is None:
-            raise ValueError("No Term selected.")
+            utils.raise_validation_error("No Term selected.")
         return self._active_term
 
     @property
@@ -56,7 +53,7 @@ class TermController:
             ValueError: If no Term is selected.
         """
         if self._course_controller is None:
-            raise ValueError("No Term selected.")
+            utils.raise_validation_error("No Term selected.")
         return self._course_controller
 
     def get_term_id(self, title: str) -> str:
@@ -75,7 +72,7 @@ class TermController:
         term_id = self._title_to_id.get(title_lower)
         if term_id is not None:
             return term_id
-        raise KeyError(f"Term with title '{title}' not found.")
+        utils.raise_key_error(f"Term with title '{title}' not found.")
 
     def add_term(self, title: str, start_date: datetime, end_date: datetime, active: bool) -> None:
         """Add a Term to the Term list and verify Term title uniqueness.
@@ -90,9 +87,10 @@ class TermController:
             ValueError: If a Term with the same title already exists.
             RuntimeError: If there is an unexpected error when trying to add the Term.
         """
-        term = Term(title, start_date, end_date, active)
         if title.lower() in self._title_to_id:
-            raise ValueError(f"Term with the title '{title}' already exists.")
+            utils.raise_validation_error(f"Term with title '{title}' already exists.")
+
+        term = Term(title, start_date, end_date, active)
         self._term_list[term.id] = term
         self._title_to_id[term.title.lower()] = term.id
         self._term_order.append(term.id)
@@ -109,15 +107,15 @@ class TermController:
             ValueError: If a Term with the same title already exists.
         """
         if term_id not in self._term_list:
-            raise KeyError(f"Term with ID '{term_id}' not found.")
-        term = self._term_list.get(term_id)
+            utils.raise_key_error(f"Term with ID '{term_id}' not found.")
+        term = self._term_list[term_id]
         old_title_lower = term.title.lower()
         
         if (
             new_title.lower() in self._title_to_id 
             and self._title_to_id[new_title.lower()] != term_id
         ):
-            raise ValueError(f"Term with the title '{new_title}' already exists.")
+            utils.raise_validation_error(f"Term with title '{new_title}' already exists.")
         
         term.title = new_title
         del self._title_to_id[old_title_lower]
@@ -135,9 +133,13 @@ class TermController:
             ValueError: If the new start date is after the end date.
         """
         if term_id not in self._term_list:
-            raise KeyError(f"Term with ID '{term_id}' not found.")
+            utils.raise_key_error(f"Term with ID '{term_id}' not found.")
         term = self._term_list[term_id]
-        validate_date_order(new_start_date, term.end_date)
+        utils.validate_date_order_message(
+            new_start_date,
+            term.end_date,
+            entity="Term",
+            message="Term start date cannot be after the end date.")
         term.start_date = new_start_date
 
     def edit_end_date(self, term_id: str, new_end_date: datetime) -> None:
@@ -152,9 +154,13 @@ class TermController:
             ValueError: If the new end date is before the start date.
         """
         if term_id not in self._term_list:
-            raise KeyError(f"Term with ID '{term_id}' not found.")
+            utils.raise_key_error(f"Term with ID '{term_id}' not found.")
         term = self._term_list[term_id]
-        validate_date_order(term.start_date, new_end_date)
+        utils.validate_date_order_message(
+            term.start_date,
+            new_end_date,
+            entity="Term",
+            message="Term end date cannot be before the start date.")
         term.end_date = new_end_date
 
     def edit_start_and_end_date(self, term_id: str, new_start_date: datetime, 
@@ -171,9 +177,13 @@ class TermController:
             ValueError: If the new start date is after the end date or vice versa.
         """
         if term_id not in self._term_list:
-            raise KeyError(f"Term with ID '{term_id}' not found.")
+            utils.raise_key_error(f"Term with ID '{term_id}' not found.")
         term = self._term_list[term_id]
-        validate_date_order(new_start_date, new_end_date)
+        utils.validate_date_order_message(
+            new_start_date,
+            new_end_date,
+            entity="Term",
+            message="Term end date cannot be before the start date.")
         term.start_date = new_start_date
         term.end_date = new_end_date
 
@@ -188,7 +198,7 @@ class TermController:
             KeyError: If a Term with the given ID is not found.
         """
         if term_id not in self._term_list:
-            raise KeyError(f"Term with ID '{term_id}' not found.")
+            utils.raise_key_error(f"Term with ID '{term_id}' not found.")
         self._term_list[term_id].active = active
 
     def remove_term(self, title: str) -> None:
@@ -201,7 +211,7 @@ class TermController:
             KeyError: If a Term with the given title is not found.
         """
         if title.lower() not in self._title_to_id:
-            raise KeyError(f"Term with title '{title}' not found.")
+            utils.raise_key_error(f"Term with title '{title}' not found.")
         term_id = self.get_term_id(title)
 
         if (self._active_term is not None and self._active_term.id == term_id):
