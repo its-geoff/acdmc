@@ -1547,6 +1547,22 @@ class TestCourse:
 
         assert course.start_date == course.end_date
 
+    @pytest.mark.course_edge
+    def test_initialization_invalid_date_types_reraises_type_error(self, caplog):
+        """Test invalid date types re-raise TypeError and log an error."""
+        caplog.set_level(logging.WARNING)
+        with pytest.raises(TypeError):
+            Course(
+                "CMPE 142",
+                "",
+                "not-a-date",
+                datetime(2025, 12, 5),
+                3,
+                False
+            )
+        assert any(record.levelname == "ERROR" for record in caplog.records)
+        assert not any(record.levelname == "WARNING" for record in caplog.records)
+
 
 class TestTerm:
     """Test suite for Term model."""
@@ -1622,6 +1638,20 @@ class TestTerm:
             )
         assert any(record.levelname == "WARNING" for record in caplog.records)
         assert any(record.levelname == "ERROR" for record in caplog.records)
+
+    @pytest.mark.term_edge
+    def test_initialization_invalid_date_types_reraises_type_error(self, caplog):
+        """Test invalid date types re-raise TypeError and log an error."""
+        caplog.set_level(logging.WARNING)
+        with pytest.raises(TypeError):
+            Term(
+                "Spring 2026",
+                "not-a-date",
+                datetime(2026, 1, 18),
+                False
+            )
+        assert any(record.levelname == "ERROR" for record in caplog.records)
+        assert not any(record.levelname == "WARNING" for record in caplog.records)
 
     @pytest.mark.term_smoke
     def test_id_getter(self, term1):

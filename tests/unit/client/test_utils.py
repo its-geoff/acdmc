@@ -177,3 +177,17 @@ def test_validate_date_order_message_logs_warning_and_error(caplog):
             message="Term end date cannot be before start date.")
     assert any(record.levelname == "WARNING" for record in caplog.records)
     assert any(record.levelname == "ERROR" for record in caplog.records)
+
+
+@pytest.mark.utils_edge
+def test_validate_date_order_message_reraises_type_error(caplog):
+    """Test that validate_date_order_message re-raises TypeError and logs error."""
+    caplog.set_level(logging.WARNING)
+    with pytest.raises(TypeError):
+        utils.validate_date_order_message(
+            "not-a-date",
+            datetime(2026, 1, 18),
+            entity="Term",
+            message="Term end date cannot be before start date.")
+    assert any(record.levelname == "ERROR" for record in caplog.records)
+    assert not any(record.levelname == "WARNING" for record in caplog.records)
