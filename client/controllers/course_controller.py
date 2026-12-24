@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import NoReturn
 
 # Local imports
 from controllers.assignment_controller import AssignmentController
@@ -15,6 +16,41 @@ logger = get_logger()
 
 class CourseController:
     """Controller for managing Course operations."""
+
+    @staticmethod
+    def _raise_key_error(message: str) -> NoReturn:
+        """Log an uncaught lookup error and raise it as a KeyError.
+
+        Args:
+            message: The lookup error message.
+        """
+        logger.error("%s", message)
+        raise KeyError(message)
+
+    @staticmethod
+    def _raise_value_error(message: str) -> NoReturn:
+        """Log an uncaught validation error and raise it as a ValueError.
+
+        Args:
+            message: The validation error message.
+        """
+        logger.error("%s", message)
+        raise ValueError(message)
+
+    def _validate_date_order(self, start_date: datetime, end_date: datetime,
+            message: str) -> None:
+        """Validate date order and raise a Course-specific error on failure.
+
+        Args:
+            start_date: The start date to validate.
+            end_date: The end date to validate.
+            message: The validation error message to raise.
+        """
+        try:
+            validate_date_order(start_date, end_date)
+        except (TypeError, ValueError) as e:
+            logger.warning("Invalid Course date order: %s", e)
+            self._raise_value_error(message)
 
     def __init__(self, term: Term) -> None:
         self._term: Term = term
@@ -41,7 +77,7 @@ class CourseController:
             ValueError: If no Course is selected.
         """
         if self._active_course is None:
-            raise ValueError("No Course selected.")
+            self._raise_value_error("No Course selected.")
         return self._active_course
 
     @property
@@ -52,7 +88,7 @@ class CourseController:
             ValueError: If no Course is selected.
         """
         if self._assignment_controller is None:
-            raise ValueError("No Course selected.")
+            self._raise_value_error("No Course selected.")
         return self._assignment_controller
 
     def _initialize_indexes_from_term(self) -> None:
@@ -90,7 +126,7 @@ class CourseController:
         term_id = self._title_to_id.get(title_lower)
         if term_id is not None:
             return term_id
-        raise KeyError(f"Course with title '{title}' not found.")
+        self._raise_key_error(f"Course with title '{title}' not found.")
 
     def add_course(
             self,
@@ -114,14 +150,17 @@ class CourseController:
             ValueError: If a Course with the same title already exists.
             RuntimeError: If there is an unexpected error when trying to add the Course.
         """
-        course = Course(title, description, start_date, end_date, num_credits, active)
         if title.lower() in self._title_to_id:
-            raise ValueError(f"Course with the title '{title}' already exists.")
+            self._raise_value_error(f"Course with title '{title}' already exists.")
 
+        course = Course(title, description, start_date, end_date, num_credits, active)
         try:
             self._term.add_course(course)
         except RuntimeError as e:
-            raise RuntimeError("An unexpected error occurred when adding the course.") from e
+            logger.warning("Unexpected error while adding Course '%s': %s", title, e)
+            logger.error("Failed to add Course '%s': %s", title, e)
+            raise RuntimeError(
+                f"An unexpected error occurred when adding Course '{title}'.") from e
 
         self._title_to_id[course.title.lower()] = course.id
         self._course_order.append(course.id)
@@ -138,7 +177,7 @@ class CourseController:
             ValueError: If a Course with the same title already exists.
         """
         if course_id not in self._term.course_list:
-            raise KeyError(f"Course with ID '{course_id}' not found.")
+            self._raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         old_title_lower = course.title.lower()
         
@@ -146,7 +185,7 @@ class CourseController:
             new_title.lower() in self._title_to_id 
             and self._title_to_id[new_title.lower()] != course_id
         ):
-            raise ValueError(f"Course with title {new_title} already exists.")
+            self._raise_value_error(f"Course with title '{new_title}' already exists.")
 
         course.title = new_title
         del self._title_to_id[old_title_lower]
@@ -163,7 +202,7 @@ class CourseController:
             KeyError: If a Course with the given ID is not found.
         """
         if course_id not in self._term.course_list:
-            raise KeyError(f"Course with ID '{course_id}' not found.")
+            self._raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         course.description = new_description
         
@@ -179,9 +218,10 @@ class CourseController:
             ValueError: If the new start date is after the end date.
         """
         if course_id not in self._term.course_list:
-            raise KeyError(f"Course with ID '{course_id}' not found.")
+            self._raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
-        validate_date_order(new_start_date, course.end_date)
+        self._validate_date_order(
+            new_start_date, course.end_date, "Course start date cannot be after the end date.")
         course.start_date = new_start_date
         
     def edit_end_date(self, course_id: str, new_end_date: datetime) -> None:
@@ -196,9 +236,10 @@ class CourseController:
             ValueError: If the new end date is before the start date.
         """
         if course_id not in self._term.course_list:
-            raise KeyError(f"Course with ID '{course_id}' not found.")
+            self._raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
-        validate_date_order(course.start_date, new_end_date)
+        self._validate_date_order(
+            course.start_date, new_end_date, "Course end date cannot be before the start date.")
         course.end_date = new_end_date
         
     def edit_start_and_end_date(self, course_id: str, new_start_date: datetime, 
@@ -215,9 +256,10 @@ class CourseController:
             ValueError: If the new start date is after the end date or vice versa.
         """
         if course_id not in self._term.course_list:
-            raise KeyError(f"Course with ID '{course_id}' not found.")
+            self._raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
-        validate_date_order(new_start_date, new_end_date)
+        self._validate_date_order(
+            new_start_date, new_end_date, "Course end date cannot be before the start date.")
         course.start_date = new_start_date
         course.end_date = new_end_date
 
@@ -233,9 +275,7 @@ class CourseController:
             ValueError: If the new number of credits is less than 0.
         """
         if course_id not in self._term.course_list:
-            raise KeyError(f"Course with ID '{course_id}' not found.")
-        if new_num_credits < 0:
-            raise ValueError("Number of credits must be greater than or equal to 0.")
+            self._raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         course.num_credits = new_num_credits
         
@@ -250,7 +290,7 @@ class CourseController:
             KeyError: If a Course with the given ID is not found.
         """
         if course_id not in self._term.course_list:
-            raise KeyError(f"Course with ID '{course_id}' not found.")
+            self._raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         course.active = new_active
         
@@ -264,7 +304,7 @@ class CourseController:
             KeyError: If a Course with the given title is not found.
         """
         if title.lower() not in self._title_to_id:
-            raise KeyError(f"Course with title '{title}' not found.")
+            self._raise_key_error(f"Course with title '{title}' not found.")
         course_id = self.get_course_id(title)
         
         if self._active_course is not None and self._active_course.id == course_id:
