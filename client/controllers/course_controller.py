@@ -4,11 +4,11 @@ from __future__ import annotations
 from datetime import datetime
 
 # Local imports
+import utils
 from controllers.assignment_controller import AssignmentController
 from logging_config import get_logger
 from models.course import Course
 from models.term import Term
-from utils import raise_key_error, raise_validation_error, validate_date_order_message
 
 logger = get_logger()
 
@@ -41,7 +41,7 @@ class CourseController:
             ValueError: If no Course is selected.
         """
         if self._active_course is None:
-            raise_validation_error("No Course selected.")
+            utils.raise_validation_error("No Course selected.")
         return self._active_course
 
     @property
@@ -52,7 +52,7 @@ class CourseController:
             ValueError: If no Course is selected.
         """
         if self._assignment_controller is None:
-            raise_validation_error("No Course selected.")
+            utils.raise_validation_error("No Course selected.")
         return self._assignment_controller
 
     def _initialize_indexes_from_term(self) -> None:
@@ -90,7 +90,7 @@ class CourseController:
         term_id = self._title_to_id.get(title_lower)
         if term_id is not None:
             return term_id
-        raise_key_error(f"Course with title '{title}' not found.")
+        utils.raise_key_error(f"Course with title '{title}' not found.")
 
     def add_course(
             self,
@@ -115,7 +115,7 @@ class CourseController:
             RuntimeError: If there is an unexpected error when trying to add the Course.
         """
         if title.lower() in self._title_to_id:
-            raise_validation_error(f"Course with title '{title}' already exists.")
+            utils.raise_validation_error(f"Course with title '{title}' already exists.")
 
         course = Course(title, description, start_date, end_date, num_credits, active)
         try:
@@ -141,7 +141,7 @@ class CourseController:
             ValueError: If a Course with the same title already exists.
         """
         if course_id not in self._term.course_list:
-            raise_key_error(f"Course with ID '{course_id}' not found.")
+            utils.raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         old_title_lower = course.title.lower()
         
@@ -149,7 +149,7 @@ class CourseController:
             new_title.lower() in self._title_to_id 
             and self._title_to_id[new_title.lower()] != course_id
         ):
-            raise_validation_error(f"Course with title '{new_title}' already exists.")
+            utils.raise_validation_error(f"Course with title '{new_title}' already exists.")
 
         course.title = new_title
         del self._title_to_id[old_title_lower]
@@ -166,7 +166,7 @@ class CourseController:
             KeyError: If a Course with the given ID is not found.
         """
         if course_id not in self._term.course_list:
-            raise_key_error(f"Course with ID '{course_id}' not found.")
+            utils.raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         course.description = new_description
         
@@ -182,9 +182,9 @@ class CourseController:
             ValueError: If the new start date is after the end date.
         """
         if course_id not in self._term.course_list:
-            raise_key_error(f"Course with ID '{course_id}' not found.")
+            utils.raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
-        validate_date_order_message(
+        utils.validate_date_order_message(
             new_start_date,
             course.end_date,
             entity="Course",
@@ -203,9 +203,9 @@ class CourseController:
             ValueError: If the new end date is before the start date.
         """
         if course_id not in self._term.course_list:
-            raise_key_error(f"Course with ID '{course_id}' not found.")
+            utils.raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
-        validate_date_order_message(
+        utils.validate_date_order_message(
             course.start_date,
             new_end_date,
             entity="Course",
@@ -226,9 +226,9 @@ class CourseController:
             ValueError: If the new start date is after the end date or vice versa.
         """
         if course_id not in self._term.course_list:
-            raise_key_error(f"Course with ID '{course_id}' not found.")
+            utils.raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
-        validate_date_order_message(
+        utils.validate_date_order_message(
             new_start_date,
             new_end_date,
             entity="Course",
@@ -248,7 +248,7 @@ class CourseController:
             ValueError: If the new number of credits is less than 0.
         """
         if course_id not in self._term.course_list:
-            raise_key_error(f"Course with ID '{course_id}' not found.")
+            utils.raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         course.num_credits = new_num_credits
         
@@ -263,7 +263,7 @@ class CourseController:
             KeyError: If a Course with the given ID is not found.
         """
         if course_id not in self._term.course_list:
-            raise_key_error(f"Course with ID '{course_id}' not found.")
+            utils.raise_key_error(f"Course with ID '{course_id}' not found.")
         course = self._term.find_course(course_id)
         course.active = new_active
         
@@ -277,7 +277,7 @@ class CourseController:
             KeyError: If a Course with the given title is not found.
         """
         if title.lower() not in self._title_to_id:
-            raise_key_error(f"Course with title '{title}' not found.")
+            utils.raise_key_error(f"Course with title '{title}' not found.")
         course_id = self.get_course_id(title)
         
         if self._active_course is not None and self._active_course.id == course_id:

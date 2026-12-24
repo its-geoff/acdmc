@@ -4,10 +4,10 @@ from __future__ import annotations
 from datetime import datetime
 
 # Local imports
+import utils
 from logging_config import get_logger
 from models.assignment import Assignment
 from models.course import Course
-from utils import raise_key_error, raise_validation_error
 
 logger = get_logger()
 
@@ -57,7 +57,7 @@ class AssignmentController:
         assignment_id = self._title_to_id.get(title_lower)
         if assignment_id is not None:
             return assignment_id
-        raise_key_error(f"Assignment with title '{title}' not found.")
+        utils.raise_key_error(f"Assignment with title '{title}' not found.")
     
     def add_assignment(
             self,
@@ -84,9 +84,9 @@ class AssignmentController:
             RuntimeError: If there is an unexpected error when trying to add the Assignment.
         """
         if category not in self._course.grade_weights:
-            raise_key_error(f"Category '{category}' is not in the course grade weights.")
+            utils.raise_key_error(f"Category '{category}' is not in the course grade weights.")
         if title.lower() in self._title_to_id:
-            raise_validation_error(f"Assignment with title '{title}' already exists.")
+            utils.raise_validation_error(f"Assignment with title '{title}' already exists.")
         
         assignment = Assignment(title, description, category, due_date, completed, grade)
         try:
@@ -113,12 +113,12 @@ class AssignmentController:
             ValueError: If an Assignment with the same title already exists.
         """
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         assignment = self._course.find_assignment(assignment_id)
         old_title_lower = assignment.title.lower()
         
         if new_title.lower() in self._title_to_id:
-            raise_validation_error(f"Assignment with title '{new_title}' already exists.")
+            utils.raise_validation_error(f"Assignment with title '{new_title}' already exists.")
 
         assignment.title = new_title
         del self._title_to_id[old_title_lower]
@@ -135,7 +135,7 @@ class AssignmentController:
             KeyError: If an Assignment with the given ID is not found.
         """
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         assignment = self._course.find_assignment(assignment_id)
         # Checks that description is not empty, whitespace, or unchanged
         assignment.description = new_description if new_description \
@@ -155,16 +155,16 @@ class AssignmentController:
             ValueError: If the new category is empty, whitespace, or not found in grade weights.
         """
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         assignment = self._course.find_assignment(assignment_id)
         
         if not isinstance(new_category, str) or not new_category or new_category.isspace():
-            raise_validation_error(
+            utils.raise_validation_error(
                 "Category must be a non-empty string and cannot contain only whitespace.")
 
         # Ensures that category is valid and listed in grade weights for alignment
         if new_category not in self._course.grade_weights:
-            raise_validation_error(
+            utils.raise_validation_error(
                 f"Category '{new_category}' is not in the course grade weights.")
         
         assignment.category = new_category
@@ -182,7 +182,7 @@ class AssignmentController:
             KeyError: If an Assignment with the given ID is not found.
         """
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         assignment = self._course.find_assignment(assignment_id)
         assignment.due_date = new_due_date
 
@@ -208,16 +208,16 @@ class AssignmentController:
         """
         assignment_id = self.get_assignment_id(title)
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         assignment = self._course.find_assignment(assignment_id)
         
         if points_earned is not None or total_points is not None:
             if points_earned is None or total_points is None:
-                raise_validation_error(
+                utils.raise_validation_error(
                     "Both points_earned and total_points must be provided together.")
             assignment.grade = (points_earned, total_points)
         elif grade is None:
-            raise_validation_error(
+            utils.raise_validation_error(
                 "Either grade or (points_earned, total_points) must be provided.")
         else:
             assignment.grade = (grade,)
@@ -237,7 +237,7 @@ class AssignmentController:
         """
         assignment_id = self.get_assignment_id(title)
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         assignment = self._course.find_assignment(assignment_id)
         assignment.grade = (0.0,)
         assignment.completed = False
@@ -255,7 +255,7 @@ class AssignmentController:
         """
         assignment_id = self.get_assignment_id(title)
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         self._course.remove_assignment(assignment_id)
         del self._title_to_id[title.lower()]
         # Set Course grade_percentage to None and trigger percentage recalculation
@@ -275,5 +275,5 @@ class AssignmentController:
         """
         assignment_id = self.get_assignment_id(title)
         if assignment_id not in self._course.assignment_list:
-            raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
+            utils.raise_key_error(f"Assignment with ID '{assignment_id}' not found.")
         return self._course.find_assignment(assignment_id)
