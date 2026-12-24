@@ -49,6 +49,16 @@ def raise_validation_error(message: str) -> NoReturn:
     raise ValueError(message)
 
 
+def raise_key_error(message: str) -> NoReturn:
+    """Log an uncaught lookup error and raise it as a KeyError.
+
+    Args:
+        message: The lookup error message.
+    """
+    logger.error("%s", message)
+    raise KeyError(message)
+
+
 def validate_req_string(value: str, label: str, *, log_error: bool = False) -> str:
     """Checks if a required string is valid. A string is considered valid if it is
     not empty and not entirely whitespace. Returns the validated string.
@@ -131,6 +141,30 @@ def validate_date_order(start_date: datetime, end_date: datetime) -> None:
 
     if dates != sorted(dates):
         raise ValueError("End date cannot be before start date.")
+
+
+def validate_date_order_message(
+        start_date: datetime,
+        end_date: datetime,
+        *,
+        entity: str,
+        message: str) -> None:
+    """Validate date order and raise an entity-specific error on failure.
+
+    Args:
+        start_date: The start date to validate.
+        end_date: The end date to validate.
+        entity: The entity name used in the warning log.
+        message: The validation error message to raise.
+
+    Raises:
+        ValueError: If the date order is invalid.
+    """
+    try:
+        validate_date_order(start_date, end_date)
+    except (TypeError, ValueError) as e:
+        logger.warning("Invalid %s date order: %s", entity, e)
+        raise_validation_error(message)
 
 
 def bool_to_string(value: bool) -> str:

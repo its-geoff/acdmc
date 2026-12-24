@@ -1582,15 +1582,23 @@ class TestTermController:
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         controller.add_term("Spring 2026", datetime(2026, 1, 2), datetime(2026, 5, 24), True)
 
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with title 'Fall 2026' not found"):
             controller.get_term_id("Fall 2026")
+
+    @pytest.mark.term_controller_edge
+    def test_lookup_not_found_logs_error(self, controller, caplog):
+        """Test that a missing term lookup logs an error."""
+        caplog.set_level(logging.WARNING)
+        with pytest.raises(KeyError, match="not found"):
+            controller.get_term_id("Fall 2026")
+        assert any(record.levelname == "ERROR" for record in caplog.records)
 
     @pytest.mark.term_controller_edge
     def test_add_term_already_exists(self, controller):
         """Test that add_term raises ValueError when term already exists."""
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Term with title 'Fall 2025' already exists"):
             controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
 
     @pytest.mark.term_controller_edge
@@ -1598,7 +1606,7 @@ class TestTermController:
         """Test that add_term raises ValueError when term already exists (case insensitive)."""
         controller.add_term("FALL 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Term with title 'fall 2025' already exists"):
             controller.add_term("fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
 
     @pytest.mark.term_controller_edge
@@ -1609,7 +1617,7 @@ class TestTermController:
         
         id = controller.get_term_id("Fall 2025")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Term with title 'Spring 2026' already exists"):
             controller.edit_title(id, "Spring 2026")
 
     @pytest.mark.term_controller_edge
@@ -1622,7 +1630,7 @@ class TestTermController:
         
         id = controller.get_term_id("Fall 2025")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Term with title 'SPRING 2026' already exists"):
             controller.edit_title(id, "SPRING 2026")
 
     @pytest.mark.term_controller_edge
@@ -1630,7 +1638,7 @@ class TestTermController:
         """Test that edit_title raises KeyError when term ID not found."""
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with ID 'non-existent-id' not found"):
             controller.edit_title("non-existent-id", "Winter 2026")
 
     @pytest.mark.term_controller_edge
@@ -1638,7 +1646,7 @@ class TestTermController:
         """Test that edit_start_date raises KeyError when term ID not found."""
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with ID 'non-existent-id' not found"):
             controller.edit_start_date("non-existent-id", datetime(2025, 8, 20))
 
     @pytest.mark.term_controller_edge
@@ -1646,7 +1654,7 @@ class TestTermController:
         """Test that edit_end_date raises KeyError when term ID not found."""
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with ID 'non-existent-id' not found"):
             controller.edit_end_date("non-existent-id", datetime(2025, 12, 20))
 
     @pytest.mark.term_controller_edge
@@ -1654,7 +1662,7 @@ class TestTermController:
         """Test that edit_active raises KeyError when term ID not found."""
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with ID 'non-existent-id' not found"):
             controller.edit_active("non-existent-id", True)
 
     @pytest.mark.term_controller_edge
@@ -1664,7 +1672,7 @@ class TestTermController:
         
         id = controller.get_term_id("Fall 2025")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Term start date cannot be after the end date"):
             controller.edit_start_date(id, datetime(2025, 12, 20))
 
     @pytest.mark.term_controller_edge
@@ -1674,8 +1682,21 @@ class TestTermController:
         
         id = controller.get_term_id("Fall 2025")
         
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Term end date cannot be before the start date"):
             controller.edit_end_date(id, datetime(2025, 8, 10))
+
+    @pytest.mark.term_controller_edge
+    def test_edit_start_date_invalid_order_logs_warning_and_error(self, controller, caplog):
+        """Test invalid date order logs warning for caught error and error for raise."""
+        caplog.set_level(logging.WARNING)
+        controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
+        id = controller.get_term_id("Fall 2025")
+
+        with pytest.raises(ValueError, match="Term start date cannot be after the end date"):
+            controller.edit_start_date(id, datetime(2025, 12, 20))
+
+        assert any(record.levelname == "WARNING" for record in caplog.records)
+        assert any(record.levelname == "ERROR" for record in caplog.records)
 
     @pytest.mark.term_controller_edge
     def test_edit_title_same_title(self, controller):
@@ -1698,7 +1719,7 @@ class TestTermController:
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         controller.add_term("Spring 2026", datetime(2026, 1, 2), datetime(2026, 5, 24), True)
 
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with title 'Fall 2026' not found"):
             controller.remove_term("Fall 2026")
 
     @pytest.mark.term_controller_edge
@@ -1727,7 +1748,7 @@ class TestTermController:
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
         controller.add_term("Spring 2026", datetime(2026, 1, 2), datetime(2026, 5, 24), True)
 
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with title 'Fall 2026' not found"):
             controller.find_term("Fall 2026")
 
     @pytest.mark.term_controller_edge
@@ -1735,7 +1756,7 @@ class TestTermController:
         """Test that select_term raises ValueError when term not found."""
         controller.add_term("Fall 2025", datetime(2025, 8, 15), datetime(2025, 12, 17), False)
 
-        with pytest.raises(KeyError):
+        with pytest.raises(KeyError, match="Term with title 'Fall 2026' not found"):
             controller.select_term("Fall 2026")
 
     @pytest.mark.term_controller_edge
