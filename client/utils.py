@@ -156,7 +156,8 @@ def validate_date_order_message(
         message: The validation error message to raise.
 
     Raises:
-        TypeError: If the dates are not datetime objects.
+        TypeError: If the dates cannot be compared, such as mixed naive and
+            timezone-aware datetimes.
         ValueError: If the date order is invalid.
     """
     try:
