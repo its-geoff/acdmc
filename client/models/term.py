@@ -29,7 +29,10 @@ class Term:
         self._end_date: datetime = end_date
         try:
             utils.validate_date_order(start_date, end_date)
-        except (TypeError, ValueError) as e:
+        except TypeError as e:
+            logger.error("Invalid Term date types: %s", e)
+            raise
+        except ValueError as e:
             logger.warning("Invalid Term date order: %s", e)
             utils.raise_validation_error("Term end date must not be before start date.")
 

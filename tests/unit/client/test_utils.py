@@ -1,6 +1,7 @@
 """Tests for the utils module."""
 
 # Standard library imports
+import logging
 import math
 import re
 from datetime import datetime
@@ -153,3 +154,40 @@ def test_validate_grade_float_precision():
     """Test that validate_grade handles float precision correctly."""
     result = utils.validate_grade(95.123456789)
     assert math.isclose(result, 95.123456789, abs_tol=1e-9)
+
+
+@pytest.mark.utils_edge
+def test_raise_key_error_logs_error(caplog):
+    """Test that raise_key_error logs an error before raising."""
+    caplog.set_level(logging.WARNING)
+    with pytest.raises(KeyError, match="missing"):
+        utils.raise_key_error("missing")
+    assert any(record.levelname == "ERROR" for record in caplog.records)
+
+
+@pytest.mark.utils_edge
+def test_validate_date_order_message_logs_warning_and_error(caplog):
+    """Test that validate_date_order_message logs warning then error."""
+    caplog.set_level(logging.WARNING)
+    with pytest.raises(ValueError, match="Term end date cannot be before start date"):
+        utils.validate_date_order_message(
+            datetime(2026, 2, 20),
+            datetime(2026, 1, 18),
+            entity="Term",
+            message="Term end date cannot be before start date.")
+    assert any(record.levelname == "WARNING" for record in caplog.records)
+    assert any(record.levelname == "ERROR" for record in caplog.records)
+
+
+@pytest.mark.utils_edge
+def test_validate_date_order_message_reraises_type_error(caplog):
+    """Test that validate_date_order_message re-raises TypeError and logs error."""
+    caplog.set_level(logging.WARNING)
+    with pytest.raises(TypeError):
+        utils.validate_date_order_message(
+            "not-a-date",
+            datetime(2026, 1, 18),
+            entity="Term",
+            message="Term end date cannot be before start date.")
+    assert any(record.levelname == "ERROR" for record in caplog.records)
+    assert not any(record.levelname == "WARNING" for record in caplog.records)

@@ -77,7 +77,10 @@ class Course:
         self._end_date: datetime = end_date
         try:
             utils.validate_date_order(start_date, end_date)
-        except (TypeError, ValueError) as e:
+        except TypeError as e:
+            logger.error("Invalid Course date types: %s", e)
+            raise
+        except ValueError as e:
             logger.warning("Invalid Course date order: %s", e)
             utils.raise_validation_error("Course end date must be after start date.")
 
